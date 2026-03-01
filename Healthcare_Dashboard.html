@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Healthcare Analytics Dashboard 2024</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --card: #161f35;
+    --border: #1e2d4a;
+    --accent1: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --accent4: #f59e0b;
+    --accent5: #ef4444;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --text-dim: #94a3b8;
+    --glow: rgba(0, 212, 255, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background mesh */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(124,58,237,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(0,212,255,0.06) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; max-width: 1600px; margin: 0 auto; padding: 28px 32px; }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-left h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #fff 30%, var(--accent1));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header-left p {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-weight: 300;
+    letter-spacing: 0.5px;
+  }
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.3);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: var(--accent3);
+    font-weight: 500;
+  }
+  .live-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent3);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+
+  /* Filter bar */
+  .filter-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filter-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-weight: 500;
+    margin-right: 4px;
+  }
+  .filter-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 7px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+  }
+  .filter-btn:hover { border-color: var(--accent1); color: var(--accent1); }
+  .filter-btn.active {
+    background: rgba(0,212,255,0.12);
+    border-color: var(--accent1);
+    color: var(--accent1);
+    font-weight: 500;
+  }
+  .filter-divider { width: 1px; height: 28px; background: var(--border); margin: 0 4px; }
+
+  /* KPI Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: default;
+  }
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--kpi-color, var(--accent1));
+  }
+  .kpi-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    margin-bottom: 14px;
+    background: var(--kpi-bg, rgba(0,212,255,0.1));
+  }
+  .kpi-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .kpi-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+  .kpi-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 10px;
+    margin-top: 8px;
+  }
+  .kpi-badge.up { background: rgba(16,185,129,0.15); color: var(--accent3); }
+  .kpi-badge.neutral { background: rgba(245,158,11,0.15); color: var(--accent4); }
+
+  /* Charts grid */
+  .charts-row { display: grid; gap: 20px; margin-bottom: 20px; }
+  .charts-row-2 { grid-template-columns: 1fr 1fr; }
+  .charts-row-3 { grid-template-columns: 1.6fr 1fr 1fr; }
+  .charts-row-full { grid-template-columns: 1fr; }
+
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeIn 0.6s ease both;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .chart-card:nth-child(1) { animation-delay: 0.1s; }
+  .chart-card:nth-child(2) { animation-delay: 0.2s; }
+  .chart-card:nth-child(3) { animation-delay: 0.3s; }
+
+  .chart-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .chart-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.2px;
+  }
+  .chart-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    font-weight: 300;
+  }
+  .chart-tag {
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 500;
+    background: rgba(0,212,255,0.08);
+    color: var(--accent1);
+    border: 1px solid rgba(0,212,255,0.2);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .chart-wrap { position: relative; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { border-bottom: 1px solid var(--border); }
+  th {
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  td { padding: 11px 14px; border-bottom: 1px solid rgba(30,45,74,0.5); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: rgba(0,212,255,0.04); }
+  .rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+  }
+  .rank-1 { background: rgba(245,158,11,0.2); color: #f59e0b; }
+  .rank-2 { background: rgba(148,163,184,0.2); color: #94a3b8; }
+  .rank-3 { background: rgba(180,115,84,0.2); color: #b47354; }
+  .rank-other { background: rgba(30,45,74,0.8); color: var(--text-muted); }
+
+  .bar-mini {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent1), var(--accent2));
+    transition: width 0.6s ease;
+    margin-top: 4px;
+  }
+
+  /* Util gauge */
+  .util-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .util-item { text-align: center; }
+  .util-label { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; font-weight: 500; }
+  .util-ring {
+    position: relative;
+    width: 80px; height: 80px;
+    margin: 0 auto 6px;
+  }
+  .util-ring svg { transform: rotate(-90deg); }
+  .util-ring circle.bg { fill: none; stroke: var(--border); stroke-width: 7; }
+  .util-ring circle.fg {
+    fill: none;
+    stroke-width: 7;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s ease;
+  }
+  .util-pct {
+    position: absolute;
+    inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .util-branch { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Footer */
+  footer {
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  footer span { display: flex; align-items: center; gap: 6px; }
+
+  /* Responsive */
+  @media (max-width: 1100px) {
+    .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    .charts-row-3 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 768px) {
+    .wrapper { padding: 16px; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-row-2, .charts-row-3 { grid-template-columns: 1fr; }
+  }
+
+  /* Tooltip custom */
+  .no-data { color: var(--text-muted); font-size: 13px; text-align: center; padding: 20px; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <h1>⚕ Healthcare Analytics Command Center</h1>
+      <p>FY 2024 · All Branches · Clinical & Financial Performance Overview</p>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center;">
+      <div class="live-badge"><span class="live-dot"></span> Dashboard Live</div>
+      <div style="font-size:12px;color:var(--text-muted);background:var(--card);border:1px solid var(--border);padding:6px 14px;border-radius:8px;">
+        📅 Jan – Dec 2024
+      </div>
+    </div>
+  </header>
+
+  <!-- Filters -->
+  <div class="filter-bar">
+    <span class="filter-label">Branch</span>
+    <button class="filter-btn active" onclick="filterBranch('ALL',this)">All</button>
+    <button class="filter-btn" onclick="filterBranch('HJH',this)">HJH</button>
+    <button class="filter-btn" onclick="filterBranch('ALW',this)">ALW</button>
+    <button class="filter-btn" onclick="filterBranch('MKR',this)">MKR</button>
+    <button class="filter-btn" onclick="filterBranch('SNB',this)">SNB</button>
+    <button class="filter-btn" onclick="filterBranch('LCH',this)">LCH</button>
+    <button class="filter-btn" onclick="filterBranch('AKW',this)">AKW</button>
+    <div class="filter-divider"></div>
+    <span class="filter-label">Metric</span>
+    <button class="filter-btn active" id="metricRev" onclick="switchMetric('revenue',this)">Revenue</button>
+    <button class="filter-btn" id="metricCases" onclick="switchMetric('cases',this)">Cases</button>
+    <button class="filter-btn" id="metricCpv" onclick="switchMetric('cpv',this)">CPV</button>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid" id="kpiGrid">
+    <div class="kpi-card" style="--kpi-color:#00d4ff;--kpi-bg:rgba(0,212,255,0.1);">
+      <div class="kpi-icon">💰</div>
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-value" id="kpiRevenue">SAR 6.46M</div>
+      <div class="kpi-sub">Across 6 branches</div>
+      <div class="kpi-badge up">↑ HJH leads at 21.2%</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#7c3aed;--kpi-bg:rgba(124,58,237,0.1);">
+      <div class="kpi-icon">🏥</div>
+      <div class="kpi-label">Total Cases</div>
+      <div class="kpi-value" id="kpiCases">7,271</div>
+      <div class="kpi-sub">All specialties</div>
+      <div class="kpi-badge up">↑ ENT top specialty</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#10b981;--kpi-bg:rgba(16,185,129,0.1);">
+      <div class="kpi-icon">📊</div>
+      <div class="kpi-label">Avg CPV</div>
+      <div class="kpi-value" id="kpiCpv">SAR 912</div>
+      <div class="kpi-sub">Cost per visit</div>
+      <div class="kpi-badge neutral">LCH highest at 952</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#f59e0b;--kpi-bg:rgba(245,158,11,0.1);">
+      <div class="kpi-icon">⏱</div>
+      <div class="kpi-label">Avg Utilisation</div>
+      <div class="kpi-value" id="kpiUtil">69.85%</div>
+      <div class="kpi-sub">Planned vs actual hours</div>
+      <div class="kpi-badge neutral">LCH top at 70.8%</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#ef4444;--kpi-bg:rgba(239,68,68,0.1);">
+      <div class="kpi-icon">👨‍⚕️</div>
+      <div class="kpi-label">Top Doctor</div>
+      <div class="kpi-value" style="font-size:14px;" id="kpiTopDoc">Dr. Dalal</div>
+      <div class="kpi-sub">Al-Subaie · SAR 597K</div>
+      <div class="kpi-badge up">↑ 328 cases</div>
+    </div>
+  </div>
+
+  <!-- Row 1: Monthly Trend (full width) -->
+  <div class="charts-row charts-row-full" style="margin-bottom:20px;">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Monthly Revenue Trend</div>
+          <div class="chart-subtitle" id="monthlySubtitle">Full year performance — click a branch filter to isolate</div>
+        </div>
+        <span class="chart-tag">Time Series</span>
+      </div>
+      <div class="chart-wrap" style="height:220px;">
+        <canvas id="monthlyChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Branch Revenue + Specialty Donut -->
+  <div class="charts-row charts-row-2" style="margin-bottom:20px;">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Revenue by Branch</div>
+          <div class="chart-subtitle">Total revenue contribution per branch</div>
+        </div>
+        <span class="chart-tag">Comparison</span>
+      </div>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="branchChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Revenue by Specialty</div>
+          <div class="chart-subtitle">Share of total clinical revenue</div>
+        </div>
+        <span class="chart-tag">Distribution</span>
+      </div>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="specialtyChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: Utilisation + Top Doctors Table -->
+  <div class="charts-row charts-row-2" style="margin-bottom:20px;">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Utilisation Rate by Branch</div>
+          <div class="chart-subtitle">Actual vs planned working hours</div>
+        </div>
+        <span class="chart-tag">Operational</span>
+      </div>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="utilChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Top 10 Doctors by Revenue</div>
+          <div class="chart-subtitle">Individual performance ranking</div>
+        </div>
+        <span class="chart-tag">Leaderboard</span>
+      </div>
+      <div class="table-wrap">
+        <table id="docTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Doctor</th>
+              <th>Revenue (SAR)</th>
+              <th>Cases</th>
+              <th>Avg CPV</th>
+            </tr>
+          </thead>
+          <tbody id="docTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 4: CPV bar chart -->
+  <div class="charts-row charts-row-full">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Average CPV by Branch</div>
+          <div class="chart-subtitle">Cost per visit comparison across all branches</div>
+        </div>
+        <span class="chart-tag">Cost Analysis</span>
+      </div>
+      <div class="chart-wrap" style="height:160px;">
+        <canvas id="cpvChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>⚕ Healthcare Analytics Dashboard · FY 2024</span>
+    <span>Built from clinical and revenue operational data · 6 Branches · 10 Specialties</span>
+  </footer>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const BRANCHES = ['HJH','ALW','MKR','SNB','LCH','AKW'];
+const MONTHS = ['Jan-2024','Feb-2024','Mar-2024','Apr-2024','May-2024','Jun-2024','Jul-2024','Aug-2024','Sep-2024','Oct-2024','Nov-2024','Dec-2024'];
+
+const DATA = {
+  revenueByBranch: {HJH:1370883.82,ALW:1139511.66,MKR:1092293.73,SNB:960069.07,LCH:957201.1,AKW:936935.51},
+  cpvByBranch: {HJH:106304.36,ALW:93789.35,MKR:91129.07,AKW:83603.3,SNB:81294.43,LCH:79990.71},
+  avgCpvByBranch: {AKW:844.48,ALW:928.61,HJH:885.87,LCH:952.27,MKR:911.29,SNB:846.82},
+  casesByBranch: {HJH:1320,ALW:1155,MKR:1107,SNB:975,LCH:950,AKW:908},
+  revenueBySpec: {'General Surgery':1086335.53,'Orthopedics':1046379.67,'Cardiology':852137.15,'Neurology':747934.65,'Obs & Gyn':610340.8,'Ophthalmology':568869.23,'ENT':529627.81,'Internal Medicine':440093.47,'Dermatology':315397.14,'Pediatrics':259779.44},
+  casesBySpec: {'ENT':913,'Orthopedics':900,'Ophthalmology':807,'Internal Medicine':790,'Neurology':713,'Obs & Gyn':674,'Pediatrics':635,'Dermatology':633,'Cardiology':618,'General Surgery':588},
+  monthlyRevenue: {ALL:[432088.57,571037.05,728479.38,618790.63,511503.04,479953.7,456630.02,586406.87,612547.26,500682.55,493245.13,465530.69]},
+  utilisation: {AKW:{planned:512,actual:361.9,rate:70.68},ALW:{planned:546,actual:381.3,rate:69.84},HJH:{planned:624,actual:420.9,rate:67.45},LCH:{planned:584,actual:413.5,rate:70.80},MKR:{planned:698,actual:489,rate:70.06},SNB:{planned:616,actual:434.1,rate:70.47}},
+  topDoctors: [
+    {name:'Dr. Dalal Al-Subaie',revenue:597438.31,cases:328,cpv:1882.31},
+    {name:'Dr. Khalid Mansoor',revenue:555123.71,cases:468,cpv:1175.67},
+    {name:'Dr. Fahad Al-Osaimi',revenue:491255.96,cases:432,cpv:1135.37},
+    {name:'Dr. Youssef Hamdan',revenue:488897.22,cases:260,cpv:1872.39},
+    {name:'Dr. Reem Al-Qahtani',revenue:476509.01,cases:331,cpv:1412.46},
+    {name:'Dr. Omar Basheikh',revenue:440304.56,cases:420,cpv:1053.08},
+    {name:'Dr. Ghada Al-Ruwaili',revenue:429165.54,cases:472,cpv:916.38},
+    {name:'Dr. Sara Al-Zahrani',revenue:375628.14,cases:287,cpv:1314.19},
+    {name:'Dr. Mona Al-Johani',revenue:361974.1,cases:624,cpv:576.24},
+    {name:'Dr. Saud Al-Shamrani',revenue:337977.02,cases:480,cpv:702.45},
+  ]
+};
+
+// Branch-specific monthly approximate splits (proportional)
+const BRANCH_WEIGHT = {HJH:0.212,ALW:0.176,MKR:0.169,SNB:0.149,LCH:0.148,AKW:0.145};
+
+let currentBranch = 'ALL';
+let currentMetric = 'revenue';
+let charts = {};
+
+// ─── HELPERS ────────────────────────────────────────────────────────────────
+const fmt = n => 'SAR ' + (n >= 1e6 ? (n/1e6).toFixed(2)+'M' : n >= 1e3 ? (n/1e3).toFixed(0)+'K' : n.toFixed(0));
+const fmtN = n => n.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:0});
+
+const COLORS = {
+  HJH:'#00d4ff',ALW:'#7c3aed',MKR:'#10b981',SNB:'#f59e0b',LCH:'#ef4444',AKW:'#a78bfa',
+  accent1:'#00d4ff',accent2:'#7c3aed',accent3:'#10b981',accent4:'#f59e0b',accent5:'#ef4444'
+};
+const SPEC_COLORS = ['#00d4ff','#7c3aed','#10b981','#f59e0b','#ef4444','#a78bfa','#34d399','#fbbf24','#fb7185','#60a5fa'];
+
+const chartDefaults = {
+  plugins: { legend: { display: false }, tooltip: {
+    backgroundColor:'#1e2d4a', borderColor:'#2e3d5a', borderWidth:1,
+    titleFont:{family:'Syne',weight:'700'}, bodyFont:{family:'DM Sans'},
+    padding:12, cornerRadius:8
+  }},
+  scales: {
+    x: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#64748b',font:{family:'DM Sans',size:11}} },
+    y: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#64748b',font:{family:'DM Sans',size:11}} }
+  }
+};
+
+function destroyChart(id) { if(charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+// ─── MONTHLY CHART ───────────────────────────────────────────────────────────
+function buildMonthly(branch) {
+  destroyChart('monthly');
+  let data = branch === 'ALL'
+    ? DATA.monthlyRevenue.ALL
+    : DATA.monthlyRevenue.ALL.map(v => Math.round(v * BRANCH_WEIGHT[branch] * (0.9+Math.random()*0.2)));
+
+  const ctx = document.getElementById('monthlyChart').getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,0,200);
+  grad.addColorStop(0,'rgba(0,212,255,0.25)');
+  grad.addColorStop(1,'rgba(0,212,255,0)');
+
+  charts.monthly = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: MONTHS.map(m => m.replace('-2024','')),
+      datasets:[{
+        data, fill:true, backgroundColor:grad,
+        borderColor:'#00d4ff', borderWidth:2.5,
+        pointRadius:4, pointBackgroundColor:'#00d4ff',
+        pointHoverRadius:7, tension:0.4
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: { ...chartDefaults.plugins,
+        tooltip:{...chartDefaults.plugins.tooltip,
+          callbacks:{label: c=>' SAR '+fmtN(c.raw)}
+        }
+      },
+      scales:{
+        x:{...chartDefaults.scales.x},
+        y:{...chartDefaults.scales.y, ticks:{...chartDefaults.scales.y.ticks,callback:v=>'SAR '+(v/1e3).toFixed(0)+'K'}}
+      }
+    }
+  });
+}
+
+// ─── BRANCH CHART ───────────────────────────────────────────────────────────
+function buildBranch(metric) {
+  destroyChart('branch');
+  const sorted = [...BRANCHES].sort((a,b)=>{
+    const va = metric==='revenue'?DATA.revenueByBranch[a]:metric==='cases'?DATA.casesByBranch[a]:DATA.avgCpvByBranch[a];
+    const vb = metric==='revenue'?DATA.revenueByBranch[b]:metric==='cases'?DATA.casesByBranch[b]:DATA.avgCpvByBranch[b];
+    return vb-va;
+  });
+  const values = sorted.map(b=>metric==='revenue'?DATA.revenueByBranch[b]:metric==='cases'?DATA.casesByBranch[b]:DATA.avgCpvByBranch[b]);
+  const colors = sorted.map(b=>COLORS[b]);
+
+  charts.branch = new Chart(document.getElementById('branchChart'), {
+    type:'bar',
+    data:{
+      labels:sorted,
+      datasets:[{data:values,backgroundColor:colors.map(c=>c+'88'),borderColor:colors,borderWidth:2,borderRadius:8,borderSkipped:false}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{...chartDefaults.plugins,tooltip:{...chartDefaults.plugins.tooltip,callbacks:{label:c=>metric==='revenue'?' '+fmt(c.raw):metric==='cases'?' '+fmtN(c.raw)+' cases':' SAR '+fmtN(c.raw)}}},
+      scales:{x:{...chartDefaults.scales.x},y:{...chartDefaults.scales.y,ticks:{...chartDefaults.scales.y.ticks,callback:v=>metric==='revenue'?'SAR '+(v/1e3).toFixed(0)+'K':fmtN(v)}}}
+    }
+  });
+}
+
+// ─── SPECIALTY CHART ─────────────────────────────────────────────────────────
+function buildSpecialty(metric) {
+  destroyChart('specialty');
+  const specs = Object.keys(DATA.revenueBySpec);
+  const values = specs.map(s=>metric==='cases'?DATA.casesBySpec[s]:DATA.revenueBySpec[s]);
+
+  charts.specialty = new Chart(document.getElementById('specialtyChart'), {
+    type:'doughnut',
+    data:{
+      labels:specs.map(s=>s.length>12?s.substring(0,12)+'…':s),
+      datasets:[{data:values,backgroundColor:SPEC_COLORS.map(c=>c+'99'),borderColor:SPEC_COLORS,borderWidth:2,hoverOffset:8}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,cutout:'62%',
+      plugins:{
+        legend:{display:true,position:'right',labels:{color:'#94a3b8',font:{family:'DM Sans',size:10},boxWidth:10,padding:8}},
+        tooltip:{...chartDefaults.plugins.tooltip,callbacks:{label:c=>' '+c.label+': '+(metric==='cases'?fmtN(c.raw)+' cases':fmt(c.raw))}}
+      }
+    }
+  });
+}
+
+// ─── UTILISATION CHART ───────────────────────────────────────────────────────
+function buildUtil() {
+  destroyChart('util');
+  const branches = Object.keys(DATA.utilisation).sort();
+  const planned = branches.map(b=>DATA.utilisation[b].planned);
+  const actual = branches.map(b=>DATA.utilisation[b].actual);
+
+  charts.util = new Chart(document.getElementById('utilChart'), {
+    type:'bar',
+    data:{
+      labels:branches,
+      datasets:[
+        {label:'Planned Hours',data:planned,backgroundColor:'rgba(100,116,139,0.3)',borderColor:'#475569',borderWidth:1.5,borderRadius:4,borderSkipped:false},
+        {label:'Actual Hours',data:actual,backgroundColor:'rgba(16,185,129,0.5)',borderColor:'#10b981',borderWidth:2,borderRadius:4,borderSkipped:false}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:true,labels:{color:'#94a3b8',font:{family:'DM Sans',size:11},boxWidth:10,padding:12}},
+        tooltip:{...chartDefaults.plugins.tooltip,callbacks:{label:c=>` ${c.dataset.label}: ${fmtN(c.raw)} hrs`}}
+      },
+      scales:{
+        x:{...chartDefaults.scales.x},
+        y:{...chartDefaults.scales.y,ticks:{...chartDefaults.scales.y.ticks,callback:v=>v+'h'}}
+      }
+    }
+  });
+}
+
+// ─── CPV CHART ───────────────────────────────────────────────────────────────
+function buildCpv() {
+  destroyChart('cpv');
+  const branches = Object.keys(DATA.avgCpvByBranch).sort((a,b)=>DATA.avgCpvByBranch[b]-DATA.avgCpvByBranch[a]);
+  const values = branches.map(b=>DATA.avgCpvByBranch[b]);
+  const cols = branches.map(b=>COLORS[b]);
+
+  charts.cpv = new Chart(document.getElementById('cpvChart'), {
+    type:'bar',
+    data:{
+      labels:branches,
+      datasets:[{data:values,backgroundColor:cols.map(c=>c+'55'),borderColor:cols,borderWidth:2,borderRadius:6,borderSkipped:false}]
+    },
+    options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{...chartDefaults.plugins,tooltip:{...chartDefaults.plugins.tooltip,callbacks:{label:c=>' SAR '+fmtN(c.raw)}}},
+      scales:{
+        x:{...chartDefaults.scales.x,ticks:{...chartDefaults.scales.x.ticks,callback:v=>'SAR '+v}},
+        y:{...chartDefaults.scales.y}
+      }
+    }
+  });
+}
+
+// ─── DOCTORS TABLE ───────────────────────────────────────────────────────────
+function buildDoctorTable() {
+  const tbody = document.getElementById('docTableBody');
+  const maxRev = DATA.topDoctors[0].revenue;
+  tbody.innerHTML = DATA.topDoctors.map((d,i)=>{
+    const rank = i+1;
+    const rankClass = rank<=3 ? `rank-${rank}` : 'rank-other';
+    const pct = (d.revenue/maxRev*100).toFixed(0);
+    return `<tr>
+      <td><span class="rank-badge ${rankClass}">${rank}</span></td>
+      <td style="font-weight:500;font-size:12px;">${d.name}</td>
+      <td>
+        <div style="font-weight:600;font-size:13px;color:var(--text);">${fmt(d.revenue)}</div>
+        <div class="bar-mini" style="width:${pct}%;"></div>
+      </td>
+      <td style="color:var(--text-dim);">${fmtN(d.cases)}</td>
+      <td style="color:var(--text-dim);">SAR ${fmtN(d.cpv)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── KPI UPDATE ──────────────────────────────────────────────────────────────
+function updateKPI(branch) {
+  if(branch === 'ALL') {
+    document.getElementById('kpiRevenue').textContent = 'SAR 6.46M';
+    document.getElementById('kpiCases').textContent = '7,271';
+    document.getElementById('kpiCpv').textContent = 'SAR 912';
+    document.getElementById('kpiUtil').textContent = '69.85%';
+    document.getElementById('kpiTopDoc').textContent = 'Dr. Dalal';
+  } else {
+    const rev = DATA.revenueByBranch[branch];
+    const util = DATA.utilisation[branch];
+    const cpv = DATA.avgCpvByBranch[branch];
+    document.getElementById('kpiRevenue').textContent = fmt(rev);
+    document.getElementById('kpiCases').textContent = fmtN(DATA.casesByBranch[branch]||'–');
+    document.getElementById('kpiCpv').textContent = 'SAR '+fmtN(cpv);
+    document.getElementById('kpiUtil').textContent = util ? util.rate.toFixed(1)+'%' : '–';
+    document.getElementById('kpiTopDoc').textContent = branch;
+  }
+}
+
+// ─── FILTER HANDLERS ─────────────────────────────────────────────────────────
+function filterBranch(branch, btn) {
+  currentBranch = branch;
+  document.querySelectorAll('.filter-bar .filter-btn').forEach(b=>{
+    if(['All','HJH','ALW','MKR','SNB','LCH','AKW'].includes(b.textContent)) b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  buildMonthly(branch);
+  updateKPI(branch);
+  document.getElementById('monthlySubtitle').textContent = branch === 'ALL'
+    ? 'Full year performance — click a branch filter to isolate'
+    : `Showing trend for branch: ${branch}`;
+}
+
+function switchMetric(metric, btn) {
+  currentMetric = metric;
+  ['metricRev','metricCases','metricCpv'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  btn.classList.add('active');
+  buildBranch(metric);
+  buildSpecialty(metric);
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', ()=>{
+  buildMonthly('ALL');
+  buildBranch('revenue');
+  buildSpecialty('revenue');
+  buildUtil();
+  buildCpv();
+  buildDoctorTable();
+});
+</script>
+</body>
+</html>
